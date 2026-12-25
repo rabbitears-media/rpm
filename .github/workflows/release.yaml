@@ -50,9 +50,10 @@ jobs:
           old=$(gh release list -R rabbitears-media/server --exclude-drafts --exclude-pre-releases -L 2 --json tagName -q '.[1].tagName')
           . packaging/jellyfin-ffmpeg.env
           ffmpeg=$FFMPEG_VERSION-$FFMPEG_BUILD
+          release=$(awk '$1 == "Release:" { print $2 }' packaging/rabbit-ears.spec)
           what=""
           for arch in x86_64 aarch64; do
-            grep -qx "rabbit-ears-$new-1.$arch.rpm" <<<"$assets" || what=$new
+            grep -qx "rabbit-ears-$new-$release.$arch.rpm" <<<"$assets" || what=$new
           done
           for arch in x86_64 aarch64; do
             grep -qx "rabbit-ears-ffmpeg-$ffmpeg.$arch.rpm" <<<"$assets" || what="${what% ffmpeg} ffmpeg"
@@ -60,7 +61,7 @@ jobs:
           live=$(curl -fsSL --max-time 60 "$REPO_URL/manifest.txt" || true)
           publish=true
           if [ -z "$what" ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
-            grep -q " packages/rabbit-ears-$new-1.x86_64.rpm$" <<<"$live" &&
+            grep -q " packages/rabbit-ears-$new-$release.x86_64.rpm$" <<<"$live" &&
             grep -q " packages/rabbit-ears-ffmpeg-$ffmpeg.x86_64.rpm$" <<<"$live"; then
             publish=false
           fi

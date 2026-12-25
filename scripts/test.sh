@@ -9,6 +9,7 @@ old=${OLD:?OLD must be a server version} new=${NEW:?NEW must be a newer server v
 build=$(mkdir -p "${BUILD:?}" && cd "$BUILD" && pwd)
 builder=${BUILDER:?BUILDER must name the builder image}
 work=$build/test
+release=$(awk '$1 == "Release:" { print $2 }' "$root/packaging/rabbit-ears.spec")
 mkdir -p "$work"
 
 in_builder() {
@@ -22,7 +23,7 @@ if [ ! -f "$work/key.asc" ]; then
         gpg --batch --armor --export-secret-keys > /build/test/key.asc'
 fi
 for v in "$old" "$new"; do
-    [ -f "$work/rpms/rabbit-ears-$v-1.x86_64.rpm" ] || in_builder -e OUT=/build/test/rpms "$builder" /src/scripts/build.sh "$v"
+    [ -f "$work/rpms/rabbit-ears-$v-$release.x86_64.rpm" ] || in_builder -e OUT=/build/test/rpms "$builder" /src/scripts/build.sh "$v"
 done
 ls "$work/rpms"/rabbit-ears-ffmpeg-*.rpm >/dev/null 2>&1 || in_builder -e OUT=/build/test/rpms "$builder" /src/scripts/build.sh ffmpeg
 
@@ -30,10 +31,10 @@ in_builder -e KEY_FILE=/build/test/key.asc "$builder" bash -c "
     set -euo pipefail
     rm -rf /build/test/pool-old /build/test/pool-new
     mkdir -p /build/test/pool-old /build/test/pool-new
-    cp /build/test/rpms/rabbit-ears-$old-1.*.rpm /build/test/rpms/rabbit-ears-ffmpeg-*.rpm /build/test/pool-old/
-    cp /build/test/rpms/rabbit-ears-$new-1.*.rpm /build/test/pool-old/*.rpm /build/test/pool-new/
+    cp /build/test/rpms/rabbit-ears-$old-$release.*.rpm /build/test/rpms/rabbit-ears-ffmpeg-*.rpm /build/test/pool-old/
+    cp /build/test/rpms/rabbit-ears-$new-$release.*.rpm /build/test/pool-old/*.rpm /build/test/pool-new/
     /src/scripts/sign.sh /build/test/pool-new/*.rpm
-    cp /build/test/pool-new/rabbit-ears-$old-1.*.rpm /build/test/pool-new/rabbit-ears-ffmpeg-*.rpm /build/test/pool-old/
+    cp /build/test/pool-new/rabbit-ears-$old-$release.*.rpm /build/test/pool-new/rabbit-ears-ffmpeg-*.rpm /build/test/pool-old/
     for s in old new; do
         POOL=/build/test/pool-\$s SITE=/build/test/site-\$s BASE_URL=file:///srv/repo /src/scripts/site.sh
     done"
