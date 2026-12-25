@@ -104,8 +104,13 @@ jobs:
             curl -fsSL --retry 3 --max-time 600 -o "build/rpms/jellyfin-ffmpeg-$FFMPEG.tar.gz" \
               "https://github.com/jellyfin/jellyfin-ffmpeg/archive/refs/tags/v$FFMPEG.tar.gz"
           fi
-          gh release upload packages build/rpms/*
-          cp build/rpms/*.rpm build/pool/
+          # A rerun after a partial upload rebuilds what is already in the
+          # pool; the pool's copy wins, since a published rpm never changes.
+          assets=$(gh release view packages --json assets -q '.assets[].name')
+          for f in build/rpms/*; do
+            grep -qx "${f##*/}" <<<"$assets" || gh release upload packages "$f"
+          done
+          cp -n build/rpms/*.rpm build/pool/
 
       - name: Site
         id: site
@@ -140,7 +145,7 @@ jobs:
   e2e:
     needs: deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -152,4 +157,11 @@ jobs:
           - opensuse/tumbleweed
     steps:
       - uses: actions/checkout@v7
-      - run: timeout 900 make test-e2e DISTROS=${{ matrix.distro }}
+      # Pages caches files for up to ten minutes, so a client may meet the
+      # old metadata at first.
+      - run: |
+          for attempt in 1 2 3 4; do
+            timeout 900 make test-e2e DISTROS=${{ matrix.distro }} && exit 0
+            [ "$attempt" = 4 ] || sleep 240
+          done
+          exit 1

@@ -13,7 +13,7 @@ release=$(awk '$1 == "Release:" { print $2 }' "$root/packaging/rabbit-ears.spec"
 mkdir -p "$work"
 
 in_builder() {
-    docker run --rm -v "$root":/src:ro -v "$build":/build -e CACHE=/build/cache "$@"
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$root":/src:ro -v "$build":/build -e CACHE=/build/cache "$@"
 }
 
 if [ ! -f "$work/key.asc" ]; then

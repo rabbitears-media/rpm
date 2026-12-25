@@ -11,7 +11,7 @@ DISTROS := fedora:44 fedora:45 almalinux:9 almalinux:10 rockylinux/rockylinux:9 
 REPO_URL ?= https://rabbitears-media.github.io/rpm
 
 BUILD_DIR = $(abspath $(BUILD))
-IN_BUILDER = mkdir -p $(BUILD_DIR) && docker run --rm -v "$(CURDIR)":/src:ro -v "$(BUILD_DIR)":/build \
+IN_BUILDER = mkdir -p $(BUILD_DIR) && docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)":/src:ro -v "$(BUILD_DIR)":/build \
 	-e CACHE=/build/cache
 
 .DEFAULT_GOAL := help
