@@ -4,11 +4,16 @@ name: release
 # rpm: this adds the newest server release and the pinned rabbit-ears-ffmpeg
 # when the pool lacks them, then publishes the repository built from the
 # pool to Pages whenever its files differ from the live ones (always, when
-# run by hand), and installs from the live repository.
+# run by hand with `force`, the default), and installs from the live repository.
 on:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Publish even when the live site is current
+        type: boolean
+        default: true
 
 concurrency:
   group: release
@@ -27,6 +32,7 @@ jobs:
       changed: ${{ steps.site.outputs.changed }}
     env:
       GH_TOKEN: ${{ github.token }}
+      FORCE: ${{ inputs.force }}
     steps:
       - uses: actions/checkout@v7
 
@@ -60,7 +66,7 @@ jobs:
           done
           live=$(curl -fsSL --max-time 60 "$REPO_URL/manifest.txt" || true)
           publish=true
-          if [ -z "$what" ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
+          if [ -z "$what" ] && [ "$FORCE" != true ] &&
             grep -q " packages/rabbit-ears-$new-$release.x86_64.rpm$" <<<"$live" &&
             grep -q " packages/rabbit-ears-ffmpeg-$ffmpeg.x86_64.rpm$" <<<"$live"; then
             publish=false
@@ -118,7 +124,7 @@ jobs:
         run: |
           make site KEY_FILE="$RUNNER_TEMP/key.asc"
           live=$(curl -fsSL --max-time 60 "$REPO_URL/manifest.txt" || true)
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$live" != "$(cat build/site/manifest.txt)" ]; then
+          if [ "$FORCE" = true ] || [ "$live" != "$(cat build/site/manifest.txt)" ]; then
             echo changed=true >> "$GITHUB_OUTPUT"
           fi
 
