@@ -1,0 +1,9 @@
+The ffmpeg and ffprobe in this package are Jellyfin's portable GPL build of
+FFmpeg, unmodified. Their corresponding source is the jellyfin-ffmpeg tag of
+the same version, whose builder/ folder names every library built in:
+
+  https://github.com/jellyfin/jellyfin-ffmpeg/tree/v@VERSION@
+
+A copy of that tag's source archive is kept beside these packages:
+
+  https://github.com/rabbitears-media/rpm/releases/download/packages/jellyfin-ffmpeg-@VERSION@.tar.gz

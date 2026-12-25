@@ -1,0 +1,154 @@
+name: release
+
+# Hourly and on demand. The `packages` release is the pool of every signed
+# rpm: this adds the newest server release and the pinned rabbit-ears-ffmpeg
+# when the pool lacks them, then publishes the repository built from the
+# pool to Pages whenever its files differ from the live ones (always, when
+# run by hand), and installs from the live repository.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  REPO_URL: https://rabbitears-media.github.io/rpm
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.site.outputs.changed }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Signing key
+        env:
+          RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+        run: |
+          [ -n "$RPM_SIGNING_KEY" ] || { echo "::error::the RPM_SIGNING_KEY secret is not set"; exit 1; }
+          (umask 077 && printf '%s\n' "$RPM_SIGNING_KEY" > "$RUNNER_TEMP/key.asc")
+
+      # The pool is only downloaded when there is something to publish.
+      - name: Plan
+        id: plan
+        run: |
+          gh release view packages >/dev/null 2>&1 ||
+            gh release create packages --title Packages \
+              --notes "Every signed rpm the repository at $REPO_URL/ serves, and the FFmpeg source behind rabbit-ears-ffmpeg. Install from the repository, not from here."
+          assets=$(gh release view packages --json assets -q '.assets[].name')
+          new=$(gh release view -R rabbitears-media/server --json tagName -q .tagName)
+          new=${new#v}
+          old=$(gh release list -R rabbitears-media/server --exclude-drafts --exclude-pre-releases -L 2 --json tagName -q '.[1].tagName')
+          . packaging/jellyfin-ffmpeg.env
+          ffmpeg=$FFMPEG_VERSION-$FFMPEG_BUILD
+          what=""
+          for arch in x86_64 aarch64; do
+            grep -qx "rabbit-ears-$new-1.$arch.rpm" <<<"$assets" || what=$new
+          done
+          for arch in x86_64 aarch64; do
+            grep -qx "rabbit-ears-ffmpeg-$ffmpeg.$arch.rpm" <<<"$assets" || what="${what% ffmpeg} ffmpeg"
+          done
+          live=$(curl -fsSL --max-time 60 "$REPO_URL/manifest.txt" || true)
+          publish=true
+          if [ -z "$what" ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
+            grep -q " packages/rabbit-ears-$new-1.x86_64.rpm$" <<<"$live" &&
+            grep -q " packages/rabbit-ears-ffmpeg-$ffmpeg.x86_64.rpm$" <<<"$live"; then
+            publish=false
+          fi
+          {
+            echo "new=$new"
+            echo "old=${old#v}"
+            echo "what=${what# }"
+            echo "ffmpeg=$ffmpeg"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+          echo "to build: ${what:-nothing}; publish: $publish"
+
+      - name: Pool
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          mkdir -p build/pool
+          if grep -q '\.rpm$' <<<"$(gh release view packages --json assets -q '.assets[].name')"; then
+            gh release download packages -D build/pool -p '*.rpm'
+          fi
+
+      - if: steps.plan.outputs.publish == 'true'
+        run: make deps
+
+      # Packaging is tested on every push; this tests the new server
+      # release itself as packaged, before it is published.
+      - name: Test the new server release
+        if: contains(steps.plan.outputs.what, steps.plan.outputs.new)
+        run: timeout 1500 make test-install DISTRO=fedora:45 OLD=${{ steps.plan.outputs.old }} NEW=${{ steps.plan.outputs.new }}
+
+      - name: Build, sign and add to the pool
+        if: steps.plan.outputs.what != ''
+        env:
+          WHAT: ${{ steps.plan.outputs.what }}
+          FFMPEG: ${{ steps.plan.outputs.ffmpeg }}
+        run: |
+          rm -rf build/rpms
+          timeout 1200 make build WHAT="$WHAT"
+          make sign KEY_FILE="$RUNNER_TEMP/key.asc"
+          if [[ " $WHAT " == *" ffmpeg "* ]]; then
+            curl -fsSL --retry 3 --max-time 600 -o "build/rpms/jellyfin-ffmpeg-$FFMPEG.tar.gz" \
+              "https://github.com/jellyfin/jellyfin-ffmpeg/archive/refs/tags/v$FFMPEG.tar.gz"
+          fi
+          gh release upload packages build/rpms/*
+          cp build/rpms/*.rpm build/pool/
+
+      - name: Site
+        id: site
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          make site KEY_FILE="$RUNNER_TEMP/key.asc"
+          live=$(curl -fsSL --max-time 60 "$REPO_URL/manifest.txt" || true)
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$live" != "$(cat build/site/manifest.txt)" ]; then
+            echo changed=true >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.site.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/site
+
+  deploy:
+    needs: package
+    if: needs.package.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  e2e:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        distro:
+          - fedora:45
+          - almalinux:9
+          - almalinux:10
+          - rockylinux/rockylinux:9
+          - opensuse/tumbleweed
+    steps:
+      - uses: actions/checkout@v7
+      - run: timeout 900 make test-e2e DISTROS=${{ matrix.distro }}

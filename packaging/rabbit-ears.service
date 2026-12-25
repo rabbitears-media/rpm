@@ -1,0 +1,44 @@
+[Unit]
+Description=Rabbit Ears media server
+Documentation=https://github.com/rabbitears-media/server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=rabbit-ears
+Group=rabbit-ears
+# rabbit-ears-ffmpeg's ffmpeg comes first; a PATH in the environment file
+# replaces this one.
+Environment=PATH=/usr/libexec/rabbit-ears:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+Environment=RABBIT_EARS_DB=/var/lib/rabbit-ears/rabbit-ears.db
+Environment=RABBIT_EARS_DATA=/var/lib/rabbit-ears
+EnvironmentFile=-/etc/rabbit-ears/rabbit-ears.env
+ExecStart=/usr/bin/rabbit-ears
+Restart=on-failure
+RestartSec=5
+StateDirectory=rabbit-ears
+StateDirectoryMode=0750
+UMask=0027
+
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

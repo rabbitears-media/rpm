@@ -1,0 +1,9 @@
+[rabbit-ears]
+name=Rabbit Ears
+baseurl=@BASE_URL@/
+type=rpm-md
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=@BASE_URL@/RPM-GPG-KEY-rabbit-ears
+autorefresh=1

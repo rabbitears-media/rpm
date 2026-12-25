@@ -1,0 +1,40 @@
+name: ci
+
+# Lints, then installs, upgrades and erases the packages in every supported
+# distribution, each booted by systemd in a container.
+#
+# `branches` is spelled out: a bare `push:` also matches tags.
+on:
+  push:
+    branches: ['**']
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: make deps
+      - run: timeout 900 make build
+      - run: timeout 300 make lint
+
+  install:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        distro:
+          - fedora:44
+          - fedora:45
+          - almalinux:9
+          - almalinux:10
+          - rockylinux/rockylinux:9
+          - rockylinux/rockylinux:10
+          - opensuse/leap:16.0
+          - opensuse/tumbleweed
+    steps:
+      - uses: actions/checkout@v7
+      - run: make deps
+      - run: timeout 1500 make test-install DISTRO=${{ matrix.distro }}

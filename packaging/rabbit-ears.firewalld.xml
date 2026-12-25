@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>Rabbit Ears</short>
+  <description>Rabbit Ears media server: HTTP and HTTPS on TCP 8477, LAN discovery on UDP 8477. Add the mdns service too for Bonjour discovery.</description>
+  <port protocol="tcp" port="8477"/>
+  <port protocol="udp" port="8477"/>
+</service>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rabbit Ears packages for Fedora, RHEL and openSUSE</title>
+</head>
+<body>
+<h1>Rabbit Ears packages for Fedora, RHEL and openSUSE</h1>
+<p>A signed repository of the Rabbit Ears media server for x86_64 and aarch64.</p>
+<h2>Fedora, RHEL, AlmaLinux, Rocky Linux</h2>
+<pre>sudo curl -fsSL -o /etc/yum.repos.d/rabbit-ears.repo @BASE_URL@/rabbit-ears.repo
+sudo dnf install rabbit-ears
+sudo systemctl enable --now rabbit-ears</pre>
+<h2>openSUSE</h2>
+<pre>sudo zypper addrepo @BASE_URL@/rabbit-ears.repo
+sudo zypper install rabbit-ears
+sudo systemctl enable --now rabbit-ears</pre>
+<p>Then open http://&lt;this host&gt;:8477. More at
+<a href="https://github.com/rabbitears-media/rpm">github.com/rabbitears-media/rpm</a>.</p>
+</body>
+</html>
