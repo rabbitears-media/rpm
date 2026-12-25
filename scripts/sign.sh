@@ -8,6 +8,6 @@ set -euo pipefail
 gpg_import "${KEY_FILE:?KEY_FILE must name the private key file}"
 rpmsign --addsign --define "_gpg_name $FINGERPRINT" "$@" >/dev/null
 gpg --batch --armor --export "$FINGERPRINT" > "$GNUPGHOME/public.asc"
-rpmkeys --dbpath "$GNUPGHOME/rpmdb" --initdb
+rpm --dbpath "$GNUPGHOME/rpmdb" --initdb
 rpmkeys --dbpath "$GNUPGHOME/rpmdb" --import "$GNUPGHOME/public.asc"
 rpmkeys --dbpath "$GNUPGHOME/rpmdb" --checksig "$@"
