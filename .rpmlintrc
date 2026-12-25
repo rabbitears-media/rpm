@@ -1,1 +1,11 @@
-# rpmlint settings for the specs and packages here.
+# rpmlint settings for the packages here; each filter is deliberate.
+# Versions come from upstream releases, so there is no changelog.
+addFilter("no-changelogname-tag")
+# The server is a static Go binary.
+addFilter("statically-linked-binary /usr/bin/rabbit-ears")
+# The environment file may hold a TMDB key; the data folder is private.
+addFilter("non-standard-dir-perm /etc/rabbit-ears 750")
+addFilter("non-readable /etc/rabbit-ears/rabbit-ears.env 640")
+addFilter("non-standard-dir-perm /var/lib/rabbit-ears 750")
+# SPDX, which Fedora and openSUSE use; EL9's rpmlint predates it.
+addFilter("invalid-license GPL-3.0-or-later")
