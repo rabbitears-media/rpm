@@ -33,8 +33,9 @@ else
     erase() { zypper --non-interactive remove "$@"; }
 fi
 
-old=$(sed -n 's/^\(rabbit-ears-[0-9][^ ]*\)\.[a-z0-9_]*\.rpm$/\1/p' <(ls /srv/old/packages))
-new=$(sed -n 's/^\(rabbit-ears-[0-9][^ ]*\)\.[a-z0-9_]*\.rpm$/\1/p' <(ls /srv/new/packages) | sort -V | tail -1)
+arch=$(uname -m)
+old=$(sed -n "s/^\(rabbit-ears-[0-9].*\)\.$arch\.rpm\$/\1/p" <(ls /srv/old/packages))
+new=$(sed -n "s/^\(rabbit-ears-[0-9].*\)\.$arch\.rpm\$/\1/p" <(ls /srv/new/packages) | sort -V | tail -1)
 old_version=${old#rabbit-ears-} new_version=${new#rabbit-ears-}
 old_version=${old_version%-*} new_version=${new_version%-*}
 [ "$old_version" != "$new_version" ] || fail "old and new repositories hold the same version"
@@ -43,7 +44,7 @@ step "install $old"
 ln -sfn /srv/old /srv/repo
 add_repo
 install rabbit-ears
-[ "$(rpm -q rabbit-ears)" = "$old.$(uname -m)" ] || fail "installed $(rpm -q rabbit-ears), not $old"
+[ "$(rpm -q rabbit-ears)" = "$old.$arch" ] || fail "installed $(rpm -q rabbit-ears), not $old"
 rpm -q rabbit-ears-ffmpeg
 grep -q ':/var/lib/rabbit-ears:' <<<"$(getent passwd rabbit-ears)" || fail "no rabbit-ears user with home /var/lib/rabbit-ears"
 [ "$(stat -c %U:%G:%a /var/lib/rabbit-ears)" = rabbit-ears:rabbit-ears:750 ] || fail "/var/lib/rabbit-ears is $(stat -c %U:%G:%a /var/lib/rabbit-ears)"
@@ -67,7 +68,7 @@ echo '# kept across upgrades' >> /etc/rabbit-ears/rabbit-ears.env
 step "upgrade to $new"
 ln -sfn /srv/new /srv/repo
 upgrade rabbit-ears
-[ "$(rpm -q rabbit-ears)" = "$new.$(uname -m)" ] || fail "upgraded to $(rpm -q rabbit-ears), not $new"
+[ "$(rpm -q rabbit-ears)" = "$new.$arch" ] || fail "upgraded to $(rpm -q rabbit-ears), not $new"
 [ "$(systemctl show -P MainPID rabbit-ears)" != "$pid" ] || fail "the upgrade did not restart the service"
 [ "$(health_version)" = "$new_version" ] || fail "the server is not $new_version after the upgrade"
 grep -q '^# kept across upgrades$' /etc/rabbit-ears/rabbit-ears.env || fail "the upgrade replaced the edited environment file"
