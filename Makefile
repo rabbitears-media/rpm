@@ -3,8 +3,8 @@
 BUILD ?= build
 BUILDER := rabbit-ears-rpm-builder
 # The server versions the install test upgrades between.
-OLD ?= 0.59.0
-NEW ?= 0.59.1
+OLD ?= 0.59.1
+NEW ?= 0.60.0
 # Every distribution the install test covers.
 DISTROS := fedora:44 fedora:45 almalinux:9 almalinux:10 rockylinux/rockylinux:9 rockylinux/rockylinux:10 \
 	opensuse/leap:16.0 opensuse/tumbleweed
