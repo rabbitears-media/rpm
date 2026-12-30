@@ -85,14 +85,6 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "to build: ${what:-nothing}; publish: $publish"
 
-      - name: Pool
-        if: steps.plan.outputs.publish == 'true'
-        run: |
-          mkdir -p build/pool
-          if grep -q '\.rpm$' <<<"$(gh release view packages --json assets -q '.assets[].name')"; then
-            gh release download packages -D build/pool -p '*.rpm'
-          fi
-
       - if: steps.plan.outputs.publish == 'true'
         run: make deps
 
@@ -116,12 +108,24 @@ jobs:
               "https://github.com/jellyfin/jellyfin-ffmpeg/archive/refs/tags/v$FFMPEG.tar.gz"
           fi
           # A rerun after a partial upload rebuilds what is already in the
-          # pool; the pool's copy wins, since a published rpm never changes.
+          # pool; only what it lacks is uploaded, since a published rpm never
+          # changes.
           assets=$(gh release view packages --json assets -q '.assets[].name')
           for f in build/rpms/*; do
             grep -qx "${f##*/}" <<<"$assets" || gh release upload packages "$f"
           done
-          cp -n build/rpms/*.rpm build/pool/
+
+      # The pool's copies of only the rpms the site serves; the pool keeps
+      # every rpm ever published.
+      - name: Pool
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          mkdir -p build/pool
+          assets=$(gh release view packages --json assets -q '.assets[].name')
+          served=$(scripts/pick.sh <<<"$assets")
+          for f in $served; do
+            gh release download packages -D build/pool -p "$f"
+          done
 
       - name: Site
         id: site

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the repository site in SITE from the signed rpms in POOL: the newest
-# KEEP versions of each package, their metadata with repomd.xml signed by the
-# private key in KEY_FILE, the public key, the .repo file for BASE_URL, and
+# Builds the repository site in SITE from the signed rpms in POOL: those
+# scripts/pick.sh picks, their metadata with repomd.xml signed by the private
+# key in KEY_FILE, the public key, the .repo file for BASE_URL, and
 # manifest.txt, the checksums of all but the metadata. Runs in the builder
 # image.
 set -euo pipefail
@@ -12,17 +12,15 @@ pool=${POOL:?POOL must name the folder of signed rpms}
 site=${SITE:?SITE must name the output folder}
 base=${BASE_URL:?BASE_URL must be the address the site is served at}
 base=${base%/}
-keep=${KEEP:-3}
 gpg_import "${KEY_FILE:?KEY_FILE must name the private key file}"
 
 rm -rf "$site"
 mkdir -p "$site/packages"
-for rpm in "$pool"/*.rpm; do
-    rpm -qp --nosignature --qf '%{NAME} %{VERSION}-%{RELEASE}\n' "$rpm"
-done | sort -u | sort -k1,1 -k2,2Vr | awk -v keep="$keep" '++n[$1] <= keep' |
-    while read -r name evr; do
-        cp -p "$pool/$name-$evr".*.rpm "$site/packages/"
+find "$pool" -maxdepth 1 -name '*.rpm' -printf '%f\n' | "$root/scripts/pick.sh" |
+    while read -r f; do
+        cp -p "$pool/$f" "$site/packages/"
     done
+[ -n "$(ls -A "$site/packages")" ] || { echo "no rpms in $pool" >&2; exit 1; }
 
 gpg --batch --armor --export "$FINGERPRINT" > "$site/RPM-GPG-KEY-rabbit-ears"
 sed "s|@BASE_URL@|$base|g" "$root/packaging/rabbit-ears.repo" > "$site/rabbit-ears.repo"

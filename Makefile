@@ -28,8 +28,9 @@ deps: ## Build the builder image
 build: ## Unsigned rpms of WHAT (server versions and "ffmpeg"; default NEW ffmpeg) into BUILD/rpms
 	$(IN_BUILDER) $(BUILDER) env OUT=/build/rpms /src/scripts/build.sh $(or $(WHAT),$(NEW) ffmpeg)
 
-lint: ## shellcheck the scripts and rpmlint the rpms make build left
+lint: ## shellcheck the scripts, test pick.sh and rpmlint the rpms make build left
 	docker run --rm -v "$(CURDIR)":/src:ro -w /src koalaman/shellcheck:stable -x scripts/*.sh test/*.sh
+	$(IN_BUILDER) $(BUILDER) /src/test/pick.sh
 	$(IN_BUILDER) $(BUILDER) bash -c 'rpmlint -f /src/.rpmlintrc /build/rpms/*.rpm'
 
 test: lint ## lint, then the install test on every distribution
