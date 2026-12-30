@@ -31,9 +31,9 @@ build: ## Unsigned rpms of WHAT (server versions and "ffmpeg"; default NEW ffmpe
 lint: ## shellcheck the scripts, test pick.sh and rpmlint the rpms make build left
 	docker run --rm -v "$(CURDIR)":/src:ro -w /src koalaman/shellcheck:stable -x scripts/*.sh test/*.sh
 	$(IN_BUILDER) $(BUILDER) /src/test/pick.sh
-	$(IN_BUILDER) $(BUILDER) bash -c 'rpmlint -f /src/.rpmlintrc /build/rpms/*.rpm'
+	$(IN_BUILDER) $(BUILDER) bash -O failglob -c 'rpmlint -f /src/.rpmlintrc /build/rpms/*.rpm'
 
-test: lint ## lint, then the install test on every distribution
+test: build lint ## build and lint, then the install test on every distribution
 	@for d in $(DISTROS); do $(MAKE) --no-print-directory test-install DISTRO=$$d || exit $$?; done
 
 test-install: ## Install OLD, upgrade to NEW and erase, in DISTRO

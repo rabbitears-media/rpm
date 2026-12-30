@@ -63,8 +63,9 @@ without a policy module or port label.
   other supported distributions all read).
 - `make build` repackages the server's GitHub release archives and
   rabbit-ears-ffmpeg, unsigned, into `build/rpms/`.
-- `make test` lints, then installs, upgrades and erases the packages in each
-  supported distribution, booted by systemd in a privileged container.
+- `make test` builds and lints, then installs, upgrades and erases the
+  packages in each supported distribution, booted by systemd in a privileged
+  container.
 - `make test-e2e` installs from the live repository the way this README says.
 - The `release` workflow publishes; nothing is released by hand.
 
