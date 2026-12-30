@@ -23,6 +23,10 @@ The first install asks to trust the repository key, fingerprint
 `B4F7 1CC5 66B2 6F68 E1F7 9CD3 F0DD 401D E264 497A`. Then open
 `http://<host>:8477` and finish setup there. `dnf upgrade` or `zypper update`
 installs new server releases, which restart the service.
+- Logs: `journalctl -u rabbit-ears`.
+- An admin locked out of every device gets a temporary password with
+  `sudo -u rabbit-ears env RABBIT_EARS_DB=/var/lib/rabbit-ears/rabbit-ears.db
+  rabbit-ears reset-password <email>`.
 
 To reach the server from other machines through firewalld:
 ```sh
