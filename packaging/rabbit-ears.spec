@@ -14,7 +14,7 @@
 
 Name:           rabbit-ears
 Version:        %{server_version}
-Release:        1
+Release:        2
 Summary:        Self-hosted media server
 License:        MIT
 Vendor:         Rabbit Ears
