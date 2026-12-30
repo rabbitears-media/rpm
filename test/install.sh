@@ -8,17 +8,17 @@ set -euo pipefail
 step() { printf '\n== %s\n' "$*"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-health_version() { # waits for the server, prints its version
+health_version() { # [port]: waits for the server, prints its version
     local body
     for _ in $(seq 60); do
-        if body=$(curl -fsS http://127.0.0.1:8477/api/v2/health 2>/dev/null); then
+        if body=$(curl -fsS "http://127.0.0.1:${1:-8477}/api/v2/health" 2>/dev/null); then
             sed -n 's/.*"version":"\([^"]*\)".*/\1/p' <<<"$body"
             return
         fi
         sleep 1
     done
     journalctl -u rabbit-ears --no-pager | tail -30 >&2
-    fail "the server did not answer on 8477"
+    fail "the server did not answer on ${1:-8477}"
 }
 
 if command -v dnf >/dev/null; then
@@ -73,6 +73,11 @@ upgrade rabbit-ears
 [ "$(health_version)" = "$new_version" ] || fail "the server is not $new_version after the upgrade"
 grep -q '^# kept across upgrades$' /etc/rabbit-ears/rabbit-ears.env || fail "the upgrade replaced the edited environment file"
 [ "$(systemctl is-enabled rabbit-ears)" = enabled ] || fail "the upgrade disabled the service"
+
+step "port 80"
+echo RABBIT_EARS_PORT=80 >> /etc/rabbit-ears/rabbit-ears.env
+systemctl restart rabbit-ears
+[ "$(health_version 80)" = "$new_version" ] || fail "the server did not answer on port 80"
 
 step "erase"
 erase rabbit-ears

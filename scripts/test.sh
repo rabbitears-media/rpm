@@ -42,7 +42,9 @@ in_builder -e KEY_FILE=/build/test/key.asc "$builder" bash -c "
 image=rabbit-ears-rpm-test-$(tr -c 'a-z0-9\n' - <<<"$distro")
 docker build -q -t "$image" --build-arg BASE="$distro" -f "$root/test/distro.Dockerfile" "$root/test" >/dev/null
 name=$image-$$
+# Ports below 1024 privileged, as on a host, which Docker's default is not.
 docker run -d --name "$name" --privileged --cgroupns=private --cpus 2 --memory 2g \
+    --sysctl net.ipv4.ip_unprivileged_port_start=1024 \
     -v "$work/site-old":/srv/old:ro -v "$work/site-new":/srv/new:ro \
     -v "$root/test/install.sh":/usr/local/bin/install-test:ro "$image" >/dev/null
 trap 'docker rm -f "$name" >/dev/null' EXIT
