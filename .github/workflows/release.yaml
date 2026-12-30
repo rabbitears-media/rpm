@@ -28,12 +28,17 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+      actions: write
     outputs:
       changed: ${{ steps.site.outputs.changed }}
     env:
       GH_TOKEN: ${{ github.token }}
       FORCE: ${{ inputs.force }}
     steps:
+      # GitHub disables a schedule after 60 days without commits; enabling
+      # the workflow again on each run keeps it alive.
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/release.yaml/enable"
+
       - uses: actions/checkout@v7
 
       - name: Signing key
