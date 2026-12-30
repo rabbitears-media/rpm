@@ -22,10 +22,10 @@ if [ ! -f "$work/key.asc" ]; then
         gpg --batch --quiet --passphrase "" --quick-gen-key "Rabbit Ears Test" rsa3072 sign never
         gpg --batch --armor --export-secret-keys > /build/test/key.asc'
 fi
-for v in "$old" "$new"; do
-    [ -f "$work/rpms/rabbit-ears-$v-$release.x86_64.rpm" ] || in_builder -e OUT=/build/test/rpms "$builder" /src/scripts/build.sh "$v"
-done
-ls "$work/rpms"/rabbit-ears-ffmpeg-*.rpm >/dev/null 2>&1 || in_builder -e OUT=/build/test/rpms "$builder" /src/scripts/build.sh ffmpeg
+# Rebuilt every run, so the test sees the packaging as it is now; the
+# downloads stay cached.
+rm -rf "$work/rpms"
+in_builder -e OUT=/build/test/rpms "$builder" /src/scripts/build.sh "$old" "$new" ffmpeg
 
 in_builder -e KEY_FILE=/build/test/key.asc "$builder" bash -c "
     set -euo pipefail
