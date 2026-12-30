@@ -29,7 +29,7 @@ ExclusiveArch:  x86_64 aarch64
 
 # File dependencies, not package names, so one package installs on Fedora,
 # RHEL and openSUSE alike.
-Requires:       rabbit-ears-ffmpeg >= 7
+Requires:       rabbit-ears-ffmpeg >= 8
 Requires:       /usr/bin/pkill
 Requires:       /usr/bin/nice
 Requires(pre):  /usr/bin/getent
